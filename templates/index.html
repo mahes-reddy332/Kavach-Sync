@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KavachSync · Credit life simulator</title>
+<link rel="stylesheet" href="/static/style.css">
+</head><body>
+<header><div class="wrap bar">
+<div class="logo"><svg width="34" height="38" viewBox="0 0 36 40" fill="none"><path d="M18 2 33 8V19Q31 32 18 38Q5 32 3 19V8Z" fill="#007b64"/><path d="M10 23V17L18 10L26 17V26H19V20H15V26H10" fill="#ffffff"/></svg>Kavach<span>Sync</span></div>
+<nav><button class="active" data-go="main">Simulator</button><button data-go="compare">Compare scenarios</button></nav>
+<button id="how">How it works</button></div></header>
+<main class="wrap">
+<div class="top"><div><h1>Loan protection simulator</h1><p>See how a rate change affects your loan and life cover.</p></div><div class="tools"><button id="demo">▶ &nbsp; Pitch demo</button><button id="report">Save report</button></div></div>
+<div class="grid">
+<aside class="panel"><div class="row"><h2>Loan details</h2><button id="reset">↺ Reset</button></div>
+<div id="fields"></div>
+<div class="market">
+<label for="history">Try a historical rate change</label>
+<select id="history"><option value="">Manual revised rate</option></select>
+<p id="rateContext" aria-live="polite"></p>
+<p>Historical snapshots · <a href="https://sbi.bank.in/hi/web/interest-rates/eblr-historical-data" target="_blank" rel="noopener">SBI benchmarks</a> · <a href="https://www.rbi.org.in/Scripts/PublicationsView.aspx?id=23800" target="_blank" rel="noopener">RBI housing rates</a></p>
+</div>
+<details id="more"><summary>EMI, prepayment &amp; cover</summary><div id="extra"></div>
+<label for="mode">Death benefit model</label><select id="mode"><option value="balance">Tracks loan balance</option><option value="fixed">Original repayment schedule</option><option value="certificate">Enter certificate schedule</option></select>
+<div id="scheduleFields" hidden><label for="schedule">Death benefit periods (₹)</label>
+<p id="scheduleHelp">Enter one period per line as start-end, amount. Month 0 is inception. Month 1 is immediately after the first payment. Use this only if cover starts with the loan and the certificate specifies amounts for these periods.</p>
+<textarea id="schedule" rows="5" aria-describedby="scheduleHelp" placeholder="0-239, 5000000"></textarea>
+<p>A single row gives level cover. For changing cover, enter every period through the month before expiry. Enter only months and amounts.</p>
+<button id="sampleSchedule">Load fictional 20-year example</button></div></details>
+<div id="error" role="alert"></div>
+</aside>
+<section id="results">
+<div class="hero"><div class="copy" aria-live="polite"><div id="tag"></div><div id="amount"></div><div id="sentence"></div></div>
+<svg class="house" viewBox="0 0 420 180" aria-hidden="true">
+<defs>
+  <linearGradient id="hills" x1="0" x2="1"><stop stop-color="#10564e" stop-opacity="0"/><stop offset=".6" stop-color="#288474"/></linearGradient>
+  <g id="pine"><path fill="currentColor" d="M0 0 -9 21 -5 20 -15 39 -9 37 -21 58 -3 55 -3 66 3 66 3 55 21 58 9 37 15 39 5 20 9 21Z"/></g>
+</defs>
+<circle cx="302" cy="74" r="57" fill="#ffdc95"/>
+<path d="M115 82 181 43 216 63 244 47 335 92 400 45 430 58V180H0Z" fill="url(#hills)"/>
+<path d="M0 150Q135 59 229 91T420 66V180H0Z" fill="url(#hills)"/>
+<path d="M34 180Q206 72 420 111V180Z" fill="#66b59a"/>
+<g color="#16685c"><use href="#pine" transform="translate(152 59) scale(1.23)"/><use href="#pine" transform="translate(123 87) scale(.84)"/><use href="#pine" transform="translate(340 53) scale(1.25)"/></g>
+<path fill="#f7edcf" d="M189 139V93L224 58 261 95V139Z"/>
+<path fill="#b6d7ba" d="M261 95H320V137H261Z"/>
+<path fill="#093e3c" d="M178 97 223 49H287L330 97H257L223 61 190 97Z"/>
+<path d="M264 54V37H279V54" fill="#093e3c"/>
+<path fill="#13554c" d="M210 139V103H231V139ZM272 106H289V123H272ZM295 106H311V123H295Z"/>
+<circle cx="223" cy="85" r="7" fill="#e59756"/>
+<path fill="#328773" d="M44 180Q190 103 420 146V180Z"/>
+<path fill="#f5d692" d="M210 135Q246 146 139 180H222Q272 144 232 135Z"/>
+<path fill="#0b4843" d="M223 180Q325 137 420 125V180ZM0 180Q77 131 177 145L90 180Z"/>
+<g color="#093e3c"><use href="#pine" transform="translate(381 17) scale(2.18)"/><use href="#pine" transform="translate(332 87) scale(1.18)"/><use href="#pine" transform="translate(93 100) scale(.97)"/></g>
+<path d="M165 29q7-3 13 4 5-7 12-6M203 18q5-2 9 3 4-5 9-4" fill="none" stroke="#c3e4d5" stroke-width="2"/>
+</svg></div>
+<div id="metrics" class="panel"></div>
+<div class="panel chart"><div class="row"><h2>Loan vs life cover</h2><button id="save">＋ Save scenario</button></div>
+<p id="basis"></p><div class="legend"><span>Loan balance</span><span>Life cover</span><span>Uncovered balance</span></div>
+<div id="plot"></div><div id="readout"></div>
+<label for="month">Claim timing <b id="when"></b></label><input type="range" id="month" min="0" value="241" step="1"><div id="death"></div><button id="inspectGap" hidden>Inspect largest in-cover gap</button></div>
+<details class="panel annual"><summary>Yearly repayment schedule</summary>
+<div class="row cost"><div id="cost"></div><button id="csv">Download monthly CSV</button></div>
+<p>Amounts in rupees, rounded to the nearest rupee. Principal repaid includes any prepayment. The final year includes only payments due.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Yearly repayment schedule"><table><thead><tr><th>Year</th><th>Opening balance</th><th>Instalments paid</th><th>Interest paid</th><th>Principal repaid</th><th>Prepayment</th><th>Closing balance</th></tr></thead><tbody id="annualRows"></tbody></table></div></details>
+</section></div>
+<section class="panel lower" id="options"><h2>Life cover review</h2><p id="reviewSummary"></p><p>Bring this report, your revised repayment schedule and your policy certificate to your adviser. Ask which death benefit applies, when it ends and what your family would still owe after an eligible claim.</p><div class="cards" id="choices"></div><div id="decision" role="status"></div></section>
+<section class="panel lower" id="compare"><div class="row"><h2>Compare scenarios</h2><button id="clear">Clear saved</button></div><p>Presets use the ₹50 lakh demo loan. Save your custom inputs before switching.</p>
+<div class="presets"><button data-case="0">Original plan</button><button data-case="1">8% → 9%</button><button data-case="2">8% → 10%</button><button data-case="3">5% lower EMI</button><button data-case="4">₹5 lakh prepayment</button></div>
+<div class="scroll"><table><thead><tr><th>Scenario</th><th>Death benefit</th><th>Peak gap after reset<br>during cover</th><th>Rate</th><th>EMI</th><th>Loan ends</th><th>After expiry</th><th>At cover expiry</th><th></th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<section class="panel lower guide" id="guide" aria-labelledby="guide-title">
+<h2 id="guide-title">About KavachSync</h2>
+<p>KavachSync helps borrowers explore one question: if the borrower dies after a loan rate change, how much debt could remain after an eligible life insurance claim? Move the month slider to compare the projected loan balance with the death benefit available at that point.</p>
+<details open><summary>How are the monthly payment and protection gap calculated?</summary>
+<p>Your equated monthly instalment (EMI) pays the month’s interest first. The rest reduces the amount you owe. The simulator calculates the original EMI using this formula:</p>
+<p class="formula">EMI = P × r ÷ [1 − (1 + r)<sup>−n</sup>]</p>
+<p><b>P</b> is the original loan amount, <b>r</b> is the annual rate in percent divided by 1,200, and <b>n</b> is the number of monthly payments. At zero interest, the EMI is simply P ÷ n.</p>
+<p>After the selected number of years, the simulator deducts any one-time prepayment and applies the revised rate to subsequent months. Keeping the same EMI can move the repayment date. The final payment can be smaller.</p>
+<p><b>Protection gap</b> is the debt left after applying that month’s death benefit to the loan. If the benefit covers the debt, the gap is zero. Cover ends immediately after the payment in the expiry month. From then on, the gap equals the remaining loan balance.</p>
+</details>
+<details><summary>Worked example · ₹50 lakh over 20 years</summary>
+<p>At 8% a year, the original monthly EMI is ₹41,822. Suppose the rate rises to 9% after five years, the EMI stays the same, and the death benefit follows the original repayment schedule.</p>
+<p>After payment 239, the projected debt is ₹10,04,946 and the benefit is ₹41,545. That leaves <b>₹9,63,401 uncovered while the policy is active</b>. After payment 240, the debt falls to ₹9,70,662, but cover has expired. The full ₹9,70,662 is now uncovered.</p>
+</details>
+<details id="reference-schedule"><summary>Reference image · Reading a repayment schedule</summary>
+<p>Read across a year to see how much of the payment goes to interest and how much reduces the loan. In year one of this separate example, ₹2,45,198 of principal is repaid, taking the balance from ₹50,26,274 to ₹47,81,076. For figures from your inputs, open <b>Yearly repayment schedule</b> below the chart.</p>
+<div class="reference-image" tabindex="0" role="region" aria-label="Example schedule, scroll horizontally on a narrow screen"><img src="/static/repayment-example.png" loading="lazy" width="1606" height="937" alt="Example amortization schedule showing 13 years of interest, principal and remaining balance. The closing balance reaches zero in year 13."></div>
+</details>
+<details><summary>What can I try in the simulator?</summary>
+<ul><li>Change the rate, EMI or prepayment to see when the loan would finish.</li>
+<li>Choose a benefit that tracks the loan, follows the original repayment schedule, or uses amounts you enter from a certificate.</li>
+<li>Inspect a claim month or jump to the largest projected gap during cover after the rate change.</li>
+<li>Save scenarios to compare them during this session, or use <b>Save report</b> to print or keep a PDF. Saved scenarios clear when the page reloads.</li></ul>
+</details>
+<details><summary>What assumptions should I check?</summary>
+<p>The model assumes the loan and cover start together, payments arrive on time, and the rate changes once. It assumes an eligible claim and applies the benefit to the debt. Fees, taxes and missed payments are outside the calculation. For a personal review, check the repayment dates against your lender’s schedule and the benefit amounts and expiry against your certificate.</p>
+<p>Calculations run in your browser. Adjusting a scenario changes only the illustration.</p>
+</details>
+</section>
+<footer>Independent IdeationX concept · Illustrative data only · No connection to live bank or insurer accounts. <button id="notes">Model assumptions</button></footer>
+</main><dialog><form method="dialog"><button class="close" aria-label="Close">×</button></form><div id="info"></div></dialog>
+<script src="/static/app.js"></script></body></html>
